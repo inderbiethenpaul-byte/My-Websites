@@ -13,5 +13,5 @@
  * Security) aus supabase/schema.sql. Den "service_role"/"secret" Schlüssel
  * NIEMALS hier eintragen!
  */
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+export const SUPABASE_URL = "https://savpicurjneudxkcllnz.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_MofZfBNSIWLxMHIJaOoCww_c6lJ4LdE";
