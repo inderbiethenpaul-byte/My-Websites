@@ -178,6 +178,20 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Tabellen für eingeloggte Nutzer freigeben (neue Supabase-Projekte tun das
+-- nicht mehr automatisch). Wer was sehen darf, regeln die RLS-Regeln oben.
+-- Nicht eingeloggte Besucher ("anon") bekommen keinen Zugriff.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select on public.members to authenticated;
+grant select, update on public.settings to authenticated;
+grant select, insert, update, delete
+  on public.purchases, public.items, public.settlements, public.activity
+  to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_member() to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Foto-Speicher: privater Bucket "photos"
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
