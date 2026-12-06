@@ -632,3 +632,281 @@
   padding: var(--s-5);
   text-align: center;
 }
+
+/* ---------- Erinnerungen ---------- */
+.reminders {
+  margin-bottom: var(--s-4);
+  border-color: #f4dcaa;
+  background: linear-gradient(180deg, var(--warn-soft), var(--surface) 70%);
+}
+.reminders .panel__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.reminder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+.reminder:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.reminder__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.reminder__item > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .reminder {
+    flex-wrap: wrap;
+  }
+  .reminder .btn {
+    margin-left: 56px;
+  }
+}
+.stale-panel {
+  border-color: #f4dcaa;
+  background: var(--warn-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.stale-panel .panel__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: 0 !important;
+}
+
+/* ---------- Trendradar ---------- */
+.stats-row--4 .stat:last-child {
+  grid-column: auto;
+}
+@media (min-width: 640px) {
+  .stats-row--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.analytics-grid {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+.analytics-grid .panel + .panel {
+  margin-top: 0;
+}
+@media (min-width: 900px) {
+  .analytics-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+.analytics-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+}
+
+/* Säulen: Gewinn pro Monat */
+.colchart__plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  height: 200px;
+  margin-top: var(--s-5);
+}
+.colchart__zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border-strong);
+}
+.colchart__col {
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  cursor: default;
+}
+.colchart__col:hover,
+.colchart__col:focus-visible {
+  background: var(--accent-softer);
+}
+.colchart__bar {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  background: #257de0;
+  border-radius: 4px 4px 0 0;
+  animation: grow var(--dur) var(--ease) both;
+  transform-origin: bottom;
+}
+.colchart__bar.is-neg {
+  background: #9c9c9c;
+  border-radius: 0 0 4px 4px;
+  transform-origin: top;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.colchart__label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+.colchart__axis {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  margin-top: var(--s-2);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Segment-Balken: Anteile */
+.segbar {
+  display: flex;
+  gap: 2px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  margin-bottom: var(--s-4);
+}
+.segbar__seg {
+  display: grid;
+  place-items: center;
+  min-width: 6px;
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-sm);
+}
+.legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.legend__name {
+  flex: 1;
+  font-weight: 500;
+}
+.legend__value {
+  color: var(--text-2);
+}
+
+/* Ranglisten-Balken */
+.ranked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.ranked__row {
+  border-radius: var(--r-sm);
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+.ranked__row:hover,
+.ranked__row:focus-visible {
+  background: var(--accent-softer);
+}
+.ranked__text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--fs-sm);
+  margin-bottom: 4px;
+}
+.ranked__name {
+  font-weight: 600;
+}
+.ranked__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ranked__track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.ranked__bar {
+  height: 100%;
+  border-radius: 4px;
+  background: #257de0;
+  animation: grow-x var(--dur) var(--ease) both;
+  transform-origin: left;
+}
+.ranked__bar.is-neg {
+  background: #9c9c9c;
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.ranked__sub {
+  margin-top: 3px;
+}
+
+.chart-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: #fff;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+  box-shadow: var(--shadow-md);
+}
+.chart-tip.is-on {
+  opacity: 1;
+}

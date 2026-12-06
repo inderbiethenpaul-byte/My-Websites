@@ -1066,3 +1066,40 @@ div.thumb .icon {
 .toast--danger {
   background: var(--danger);
 }
+
+/* ---------- KI-Erkennung ---------- */
+.ai-note--ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.ai-note--error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.ai-note .muted {
+  color: inherit;
+  opacity: 0.8;
+}
+.ai-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ai-spin 0.8s linear infinite;
+}
+@keyframes ai-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-spinner { animation-duration: 2.4s; }
+}
+.input.is-ai {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.bundle-row__ai:empty {
+  display: none;
+}

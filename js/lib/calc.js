@@ -143,3 +143,100 @@ export function suggestPrice({ brand, productType }, { priceList = [], items = [
   }
   return null;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Erinnerungen                                                             */
+/* ------------------------------------------------------------------------ */
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Tage seit dem Einstellen bzw. seit der letzten Preisprüfung. */
+export function daysOnline(item, now = Date.now()) {
+  const since = item.price_checked_at || item.listed_at;
+  if (!since) return 0;
+  return Math.floor((now - new Date(since).getTime()) / DAY);
+}
+
+/** Online-Artikel, die länger als "days" Tage nicht verkauft wurden. */
+export function staleItems(items, days, now = Date.now()) {
+  return items
+    .filter((it) => it.status === "online" && it.listed_at && daysOnline(it, now) >= days)
+    .sort((a, b) => daysOnline(b, now) - daysOnline(a, now));
+}
+
+/** Verkaufte, aber noch nicht versendete Artikel. */
+export function awaitingShipment(items) {
+  return items
+    .filter((it) => it.status === "sold" && !it.shipped_at)
+    .sort((a, b) => String(a.sold_at).localeCompare(String(b.sold_at)));
+}
+
+/** Preisvorschlag bei Ladenhütern: 10 % runter, auf ganze Euro gerundet. */
+export function reducedPrice(price) {
+  const p = Number(price) || 0;
+  return Math.max(1, Math.round(p * 0.9));
+}
+
+/* ------------------------------------------------------------------------ */
+/* Auswertungen (Trendradar)                                                */
+/* ------------------------------------------------------------------------ */
+
+function soldOnly(items) {
+  return items.filter((it) => it.status === "sold" && it.sale_price !== null && it.sale_price !== undefined);
+}
+
+function groupStats(sold, keyFn) {
+  const map = new Map();
+  for (const it of sold) {
+    const key = keyFn(it);
+    if (!key) continue;
+    const g = map.get(key) || { key, count: 0, revenue: 0, profit: 0 };
+    g.count += 1;
+    g.revenue += cents(it.sale_price);
+    g.profit += cents(it.sale_price) - cents(it.cost) - cents(it.extra_costs);
+    map.set(key, g);
+  }
+  return [...map.values()].map((g) => ({
+    key: g.key,
+    count: g.count,
+    revenue: euros(g.revenue),
+    profit: euros(g.profit),
+    avgPrice: euros(Math.round(g.revenue / g.count)),
+    avgProfit: euros(Math.round(g.profit / g.count)),
+  }));
+}
+
+export const statsByPlatform = (items) =>
+  groupStats(soldOnly(items), (it) => it.platform || "Vinted").sort((a, b) => b.avgPrice - a.avgPrice);
+
+export const statsByType = (items) =>
+  groupStats(soldOnly(items), (it) => it.product_type || "ohne").sort((a, b) => b.count - a.count);
+
+export const statsByBrand = (items) =>
+  groupStats(soldOnly(items), (it) => (it.brand || "").trim()).sort((a, b) => b.profit - a.profit);
+
+export const statsBySource = (items, purchases) => {
+  const src = new Map(purchases.map((p) => [p.id, (p.source || "").trim()]));
+  return groupStats(soldOnly(items), (it) => src.get(it.purchase_id) || "").sort((a, b) => b.profit - a.profit);
+};
+
+/** Gewinn und Umsatz pro Monat der letzten n Monate (älteste zuerst). */
+export function monthlySeries(items, n = 12, now = new Date()) {
+  const keys = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return keys.map((key) => ({ key, ...salesSummary(items, key) }));
+}
+
+/** Durchschnittliche Tage von "online" bis "verkauft". */
+export function avgDaysToSell(items) {
+  const list = soldOnly(items).filter((it) => it.listed_at && it.sold_at);
+  if (!list.length) return null;
+  const total = list.reduce(
+    (s, it) => s + Math.max(0, (new Date(it.sold_at + "T12:00:00") - new Date(it.listed_at)) / DAY),
+    0
+  );
+  return Math.round(total / list.length);
+}

@@ -93,9 +93,11 @@ export function partnerOptions(selected) {
   );
 }
 
-export function segmented(name, selected) {
+/** Umschalter Paul | Hector (optional | Schon geteilt). */
+export function segmented(name, selected, { split = false } = {}) {
+  const keys = split ? ["a", "b", "split"] : ["a", "b"];
   return html`<div class="segmented" role="radiogroup">
-    ${["a", "b"].map(
+    ${keys.map(
       (k) => html`<label class="segmented__opt">
         <input type="radio" name="${name}" value="${k}" ${raw(k === selected ? "checked" : "")} />
         <span>${store.partnerName(k)}</span>

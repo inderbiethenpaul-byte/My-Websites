@@ -4,6 +4,7 @@ import { money, parseAmount, amountInput, today } from "../lib/format.js";
 import * as store from "../data/store.js";
 import { openDialog, busy, errorToast, toast } from "../lib/ui.js";
 import { segmented } from "./components.js";
+import { PLATFORMS } from "../lib/defaults.js";
 
 export function soldDialog(item) {
   return openDialog({
@@ -21,8 +22,14 @@ export function soldDialog(item) {
       </div>
       <div class="field">
         <span class="field__label">Wer hat das Geld bekommen?</span>
-        ${segmented("received_by", item.vinted_account || store.state.settings.defaultAccount)}
+        ${segmented("received_by", item.vinted_account || store.state.settings.defaultAccount, { split: true })}
       </div>
+      <label class="field">
+        <span class="field__label">Verkauft über</span>
+        <select class="input" name="platform">
+          ${PLATFORMS.map((p) => html`<option ${p === "Vinted" ? "selected" : ""}>${p}</option>`)}
+        </select>
+      </label>
       <label class="field">
         <span class="field__label">Sonstige Kosten (€, optional)</span>
         <input class="input input--money" name="extra_costs" inputmode="decimal" placeholder="0,00" />
@@ -61,6 +68,7 @@ export function soldDialog(item) {
               sold_at: form.elements.sold_at.value,
               received_by: form.elements.received_by.value,
               extra_costs: parseAmount(form.elements.extra_costs.value) || 0,
+              platform: form.elements.platform.value,
             });
             toast("Verkauf gespeichert 🎉", "success");
             close(row);

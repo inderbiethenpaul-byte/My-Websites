@@ -10,6 +10,11 @@ export const STATUSES = {
   sold: { label: "Verkauft", tone: "success" },
 };
 
+export const PLATFORMS = ["Vinted", "eBay", "Kleinanzeigen", "Etsy", "Depop", "Privat / Meetup", "Sonstiges"];
+
+/** Partner-Schlüssel "split" = Betrag wurde direkt 50/50 geteilt (zählt nicht für den Ausgleich). */
+export const SPLIT = "split";
+
 export const CONDITIONS = [
   "Neu mit Etikett",
   "Neu ohne Etikett",
@@ -45,6 +50,7 @@ export const DEFAULT_SETTINGS = {
   partners: { a: "Paul", b: "Hector" },
   defaultAccount: "a",
   currency: "EUR",
+  staleDays: 30,
   defaults: {
     cut: "Gerade",
     length: "siehe Bildern",

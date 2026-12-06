@@ -6,13 +6,14 @@ import { navigate } from "../router.js";
 import { busy, errorToast, toast } from "../lib/ui.js";
 import { pageHeader, photoPicker } from "./components.js";
 import { listingForm } from "./listing-form.js";
+import { aiBox, runAi } from "./ai-box.js";
 
 export function newListingView(root) {
   mount(
     root,
     html`${pageHeader({
         title: "Neues Listing",
-        subtitle: "Fotos hochladen, Angaben prüfen – Titel und Beschreibung entstehen automatisch aus eurer Vorlage.",
+        subtitle: "Fotos hochladen – die KI erkennt den Artikel, Titel und Beschreibung entstehen aus eurer Vorlage. Du setzt nur noch den Preis.",
       })}
       <div class="listing-layout">
         <div class="listing-layout__side">
@@ -20,10 +21,7 @@ export function newListingView(root) {
             <h2 class="panel__title">Fotos</h2>
             <div id="photos"></div>
             <p class="muted small">Das erste Foto wird zum Titelbild. Bilder werden automatisch verkleinert.</p>
-            <div class="ai-note">
-              ${icon("sparkle")}
-              <span><strong>KI-Erkennung</strong> von Marke, Farbe und Größe folgt in Etappe 2.</span>
-            </div>
+            <div id="ai-box"></div>
           </section>
         </div>
         <div class="listing-layout__main">
@@ -37,8 +35,28 @@ export function newListingView(root) {
       </div>`
   );
 
-  const picker = photoPicker($("#photos", root));
+  const box = aiBox($("#ai-box", root), { onRetry: () => analyze(true) });
+  let lastCount = 0;
+  let timer = null;
+
+  async function analyze(overwrite = false) {
+    const result = await runAi(box, picker.getBlobs());
+    if (result) lf.applyAi(result, { overwrite });
+  }
+
+  const picker = photoPicker($("#photos", root), {
+    onChange(count) {
+      if (!store.aiAvailable()) return;
+      // Nur bei neu hinzugefügten Fotos automatisch erkennen (kurz warten, falls mehrere kommen)
+      if (count > lastCount) {
+        clearTimeout(timer);
+        timer = setTimeout(() => analyze(false), 400);
+      }
+      lastCount = count;
+    },
+  });
   const lf = listingForm($("#form", root), { withPurchase: true });
+  box.set(store.aiAvailable() ? "idle" : "unavailable");
 
   root.querySelectorAll("[data-save]").forEach((btn) =>
     btn.addEventListener("click", () =>

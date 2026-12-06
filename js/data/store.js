@@ -10,6 +10,7 @@ import { withDefaults } from "../lib/defaults.js";
 import { splitEvenly } from "../lib/calc.js";
 import { today } from "../lib/format.js";
 import { dedupeWords } from "../lib/template.js";
+import { toAiImage } from "../lib/images.js";
 
 const backend =
   SUPABASE_URL && SUPABASE_ANON_KEY
@@ -76,7 +77,8 @@ export async function refresh() {
 }
 
 export const me = () => (state.session ? state.session.partner : null);
-export const partnerName = (key) => state.settings.partners[key] || key;
+export const partnerName = (key) =>
+  key === "split" ? "Schon geteilt" : state.settings.partners[key] || key || "–";
 export const otherPartner = (key) => (key === "a" ? "b" : "a");
 
 /* ------------------------------------------------------------------------ */
@@ -121,6 +123,29 @@ export async function uploadPhotos(blobs) {
 }
 
 export const photoUrls = (paths) => backend.photoUrls(paths);
+
+/**
+ * KI-Erkennung: Fotos (Blobs) → { product_type, brand, color, size, confidence, notes }.
+ * Höchstens 4 Fotos, vorher verkleinert.
+ */
+export async function analyzePhotos(blobs) {
+  if (!blobs.length) throw new Error("Bitte zuerst Fotos hinzufügen.");
+  const images = [];
+  for (const b of blobs.slice(0, 4)) images.push(await toAiImage(b));
+  const types = state.settings.productTypes.map((t) => ({ key: t.key, label: t.label }));
+  const result = await backend.analyze({ images, types });
+  const known = new Set(types.map((t) => t.key));
+  return {
+    product_type: known.has(result.product_type) ? result.product_type : "",
+    brand: String(result.brand || "").trim(),
+    color: String(result.color || "").trim(),
+    size: String(result.size || "").trim(),
+    confidence: result.confidence || "",
+    notes: String(result.notes || "").trim(),
+  };
+}
+
+export const aiAvailable = () => backend.mode === "supabase";
 export const photoBlob = (path) => backend.photoBlob(path);
 
 /* ------------------------------------------------------------------------ */
@@ -281,15 +306,34 @@ export async function markOnline(id) {
   return row;
 }
 
-export async function markSold(id, { sale_price, sold_at, received_by, extra_costs }) {
+export async function markSold(id, { sale_price, sold_at, received_by, extra_costs, platform }) {
   const row = await updateItem(id, {
     status: "sold",
     sale_price,
     sold_at: sold_at || today(),
     received_by,
     extra_costs: extra_costs || 0,
+    platform: platform || "Vinted",
+    shipped_at: null,
   });
   await log("sold", `hat ${itemLabel(row)} als verkauft markiert`, id);
+  emit();
+  return row;
+}
+
+export async function markShipped(id, shipped = true) {
+  const row = await updateItem(id, { shipped_at: shipped ? new Date().toISOString() : null });
+  if (shipped) await log("shipped", `hat ${itemLabel(row)} versendet`, id);
+  emit();
+  return row;
+}
+
+/** Ladenhüter: Preis angepasst (oder bewusst gelassen) – Erinnerung startet neu. */
+export async function priceChecked(id, newPrice = null) {
+  const patch = { price_checked_at: new Date().toISOString() };
+  if (newPrice !== null) patch.price = newPrice;
+  const row = await updateItem(id, patch);
+  if (newPrice !== null) await log("price", `hat den Preis von ${itemLabel(row)} angepasst`, id);
   emit();
   return row;
 }

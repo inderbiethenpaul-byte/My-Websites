@@ -2,7 +2,7 @@
 import { html, mount, $ } from "../lib/html.js";
 import { icon } from "../lib/icons.js";
 import { money, date, itemNumber } from "../lib/format.js";
-import { itemProfit } from "../lib/calc.js";
+import { itemProfit, daysOnline, reducedPrice } from "../lib/calc.js";
 import { STATUSES } from "../lib/defaults.js";
 import * as store from "../data/store.js";
 import { navigate, render } from "../router.js";
@@ -11,6 +11,7 @@ import { compressImage, isImage } from "../lib/images.js";
 import { pageHeader, statusBadge, hydratePhotos, emptyState } from "./components.js";
 import { listingForm } from "./listing-form.js";
 import { soldDialog } from "./sold-dialog.js";
+import { aiBox, runAi } from "./ai-box.js";
 
 export function itemView(root, { id }) {
   const item = store.getItem(id);
@@ -19,6 +20,9 @@ export function itemView(root, { id }) {
     return;
   }
   const profit = itemProfit(item);
+  const isStale =
+    item.status === "online" && item.listed_at &&
+    daysOnline(item) >= (Number(store.state.settings.staleDays) || 30);
   const purchase = item.purchase_id ? store.getPurchase(item.purchase_id) : null;
 
   mount(
@@ -48,7 +52,24 @@ export function itemView(root, { id }) {
                 ${icon("camera")}<span>Fotos hinzufügen</span>
               </label>
             </div>
+            ${store.aiAvailable() && item.photos && item.photos.length
+              ? html`<button class="btn btn--secondary btn--block btn--sm" data-ai>${icon("sparkle")} Mit KI erkennen</button>
+                  <div id="ai-box"></div>`
+              : ""}
           </section>
+
+          ${isStale
+            ? html`<section class="panel stale-panel">
+                <h2 class="panel__title">${icon("bell")} Seit ${daysOnline(item)} Tagen online</h2>
+                <p class="muted small">Noch nicht verkauft. Vorschlag: Preis um ca. 10 % senken. Denk daran, den Preis auch bei Vinted zu ändern.</p>
+                ${item.price
+                  ? html`<button class="btn btn--primary btn--block" data-reduce="${reducedPrice(item.price)}">
+                      Preis auf ${money(reducedPrice(item.price))} senken
+                    </button>`
+                  : ""}
+                <button class="btn btn--ghost btn--block" data-keep-price>Preis lassen, später erinnern</button>
+              </section>`
+            : ""}
 
           <section class="panel status-panel">
             <h2 class="panel__title">Status</h2>
@@ -60,7 +81,12 @@ export function itemView(root, { id }) {
                   ${Number(item.extra_costs) ? html`<div><dt>Sonstige Kosten</dt><dd>${money(item.extra_costs)}</dd></div>` : ""}
                   <div><dt>Gewinn</dt><dd class="${profit >= 0 ? "pos" : "neg"}"><strong>${money(profit)}</strong> · je ${money(profit / 2)}</dd></div>
                   <div><dt>Geld erhalten</dt><dd>${store.partnerName(item.received_by)}</dd></div>
+                  <div><dt>Verkauft über</dt><dd>${item.platform || "Vinted"}</dd></div>
+                  <div><dt>Versand</dt><dd>${item.shipped_at ? html`<span class="pos">versendet ${date(item.shipped_at)}</span>` : html`<span class="warn">noch offen</span>`}</dd></div>
                 </dl>
+                ${item.shipped_at
+                  ? html`<button class="btn btn--ghost btn--block" data-ship="0">Versand zurücksetzen</button>`
+                  : html`<button class="btn btn--primary btn--block" data-ship="1">${icon("truck")} Als versendet markieren</button>`}
                 <button class="btn btn--ghost btn--block" data-unsold>${icon("undo")} Verkauf rückgängig</button>`
               : html`<label class="field">
                     <span class="field__label">Status ändern</span>
@@ -87,6 +113,25 @@ export function itemView(root, { id }) {
 
   hydratePhotos(root);
   const lf = listingForm($("#form", root), { item });
+
+  const aiBtn = $("[data-ai]", root);
+  if (aiBtn) {
+    const box = aiBox($("#ai-box", root));
+    aiBtn.addEventListener("click", () =>
+      busy(aiBtn, async () => {
+        try {
+          const blobs = await Promise.all(item.photos.slice(0, 4).map((p) => store.photoBlob(p)));
+          const result = await runAi(box, blobs);
+          if (result) {
+            lf.applyAi(result, { overwrite: true });
+            toast("Erkannt – prüfen und speichern", "success");
+          }
+        } catch (err) {
+          errorToast(err);
+        }
+      })
+    );
+  }
 
   $("[data-save]", root).addEventListener("click", (e) =>
     busy(e.currentTarget, async () => {
@@ -123,6 +168,49 @@ export function itemView(root, { id }) {
     soldBtn.addEventListener("click", async () => {
       if (await soldDialog(store.getItem(item.id))) render();
     });
+  }
+
+  const shipBtn = $("[data-ship]", root);
+  if (shipBtn) {
+    shipBtn.addEventListener("click", () =>
+      busy(shipBtn, async () => {
+        try {
+          await store.markShipped(item.id, shipBtn.dataset.ship === "1");
+          render();
+        } catch (err) {
+          errorToast(err);
+        }
+      })
+    );
+  }
+
+  const reduceBtn = $("[data-reduce]", root);
+  if (reduceBtn) {
+    reduceBtn.addEventListener("click", () =>
+      busy(reduceBtn, async () => {
+        try {
+          await store.priceChecked(item.id, Number(reduceBtn.dataset.reduce));
+          toast("Preis gesenkt – bitte auch bei Vinted ändern", "success");
+          render();
+        } catch (err) {
+          errorToast(err);
+        }
+      })
+    );
+  }
+  const keepBtn = $("[data-keep-price]", root);
+  if (keepBtn) {
+    keepBtn.addEventListener("click", () =>
+      busy(keepBtn, async () => {
+        try {
+          await store.priceChecked(item.id);
+          toast("Okay – du wirst später wieder erinnert");
+          render();
+        } catch (err) {
+          errorToast(err);
+        }
+      })
+    );
   }
 
   const unsoldBtn = $("[data-unsold]", root);

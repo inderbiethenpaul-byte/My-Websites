@@ -48,6 +48,21 @@ export async function compressImage(file) {
   return blob;
 }
 
+/** Kleinere Version für die KI-Erkennung: max. 1024 px, als Base64 (ohne Präfix). */
+export async function toAiImage(blob) {
+  const img = await decode(blob);
+  const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (img.close) img.close();
+  return canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+}
+
 export function isImage(file) {
   return /^image\//.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 }

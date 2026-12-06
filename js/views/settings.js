@@ -90,6 +90,10 @@ export function settingsView(root) {
               <datalist id="cond-list">${CONDITIONS.map((c) => html`<option value="${c}"></option>`)}</datalist>
             </label>
           </div>
+          <label class="field">
+            <span class="field__label">Ladenhüter-Erinnerung nach … Tagen online</span>
+            <input class="input" name="staleDays" type="number" min="1" max="365" inputmode="numeric" value="${s.staleDays}" style="max-width:160px" />
+          </label>
         </section>
 
         <section class="panel">
@@ -196,6 +200,7 @@ export function settingsView(root) {
         b: form.elements.partner_b.value.trim() || "Person 2",
       },
       defaultAccount: form.elements.defaultAccount.value,
+      staleDays: Math.max(1, Math.min(365, parseInt(form.elements.staleDays.value, 10) || 30)),
       defaults: {
         cut: form.elements.def_cut.value.trim(),
         length: form.elements.def_length.value.trim(),

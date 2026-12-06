@@ -145,6 +145,27 @@ export function createSupabaseBackend({ url, anonKey }) {
       return check(await client.storage.from(BUCKET).download(path));
     },
 
+    /** KI-Erkennung über die Edge Function "analyze-item". */
+    async analyze({ images, types }) {
+      const { data, error } = await client.functions.invoke("analyze-item", {
+        body: { images, types },
+      });
+      if (error) {
+        let message = error.message;
+        try {
+          const body = await error.context.json();
+          if (body && body.error) message = body.error;
+        } catch {
+          /* Antwort war kein JSON */
+        }
+        if (/Failed to send|NetworkError|Load failed|not found/i.test(message)) {
+          message = "KI-Funktion nicht erreichbar – ist „analyze-item“ in Supabase eingerichtet?";
+        }
+        throw new Error(message);
+      }
+      return data.result;
+    },
+
     async removePhotos(paths) {
       if (!paths.length) return;
       check(await client.storage.from(BUCKET).remove(paths));
