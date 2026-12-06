@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Design-Tokens
+   Alle Farben, Abstände, Schriften und Animationszeiten an einer Stelle.
+   Änderungen hier wirken sich auf die gesamte Website aus.
+   ========================================================================== */
+
+:root {
+  /* --- Markenfarben --- */
+  --color-primary: #7c5cff;
+  --color-primary-strong: #6644f5;
+  --color-accent: #22d3ee;
+  --gradient-brand: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+
+  /* --- Helles Farbschema (Standard) --- */
+  --color-bg: #f7f7fb;
+  --color-bg-alt: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.72);
+  --color-border: rgba(20, 20, 43, 0.08);
+  --color-text: #14142b;
+  --color-text-muted: #5b5b76;
+  --color-heading: #0b0b1f;
+  --shadow-sm: 0 1px 2px rgba(20, 20, 43, 0.06), 0 2px 8px rgba(20, 20, 43, 0.04);
+  --shadow-md: 0 8px 24px rgba(20, 20, 43, 0.08);
+  --shadow-lg: 0 24px 60px rgba(20, 20, 43, 0.12);
+  --shadow-glow: 0 10px 40px rgba(124, 92, 255, 0.35);
+
+  /* --- Typografie --- */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9375rem;
+  --fs-base: 1.0625rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  --fs-2xl: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  --fs-3xl: clamp(2.5rem, 1.5rem + 4.4vw, 5rem);
+
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-base: 1.65;
+
+  /* --- Abstände --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-section: clamp(4.5rem, 3rem + 6vw, 8rem);
+
+  /* --- Layout --- */
+  --container-max: 1200px;
+  --container-pad: clamp(1.25rem, 0.75rem + 2.5vw, 2.5rem);
+  --header-height: 72px;
+
+  /* --- Radien --- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* --- Animation --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 180ms;
+  --dur-base: 320ms;
+  --dur-slow: 800ms;
+
+  color-scheme: light;
+}
+
+/* --- Dunkles Farbschema --- */
+[data-theme="dark"] {
+  --color-bg: #0b0b17;
+  --color-bg-alt: #10101f;
+  --color-surface: #151528;
+  --color-surface-glass: rgba(16, 16, 31, 0.7);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-text: #d9d9ec;
+  --color-text-muted: #9a9ab8;
+  --color-heading: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}

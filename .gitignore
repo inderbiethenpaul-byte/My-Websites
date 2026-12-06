@@ -1,0 +1,17 @@
+# Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Editoren
+.vscode/
+.idea/
+*.swp
+
+# Abhängigkeiten / Builds (falls später genutzt)
+node_modules/
+dist/
+.cache/
+
+# Umgebungsvariablen
+.env
+.env.*
