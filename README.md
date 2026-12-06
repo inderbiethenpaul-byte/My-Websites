@@ -2,6 +2,9 @@
 
 Moderne, responsive One-Page-Website mit Unterseiten. Sie ist komplett in **HTML, CSS und JavaScript** geschrieben und braucht **keine Build-Tools und keine Abhängigkeiten**.
 
+> **Ebenfalls in diesem Repository:** die private Vinted-Verwaltung **„Vinted Desk“** im Ordner
+> [`vinted/`](vinted/README.md). Sie ist unabhängig von dieser Website.
+
 ## Projektstruktur
 
 ```
