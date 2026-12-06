@@ -130,7 +130,7 @@ export function listingForm(container, { item = null, withPurchase = false } = {
             </div>
             <div class="field">
               <span class="field__label">Wer hat bezahlt?</span>
-              ${segmented("paid_by", store.me())}
+              ${segmented("paid_by", store.me(), { split: true })}
             </div>
           </section>`
         : ""}
@@ -235,6 +235,30 @@ export function listingForm(container, { item = null, withPurchase = false } = {
 
   return {
     form,
+    /**
+     * Übernimmt KI-Ergebnisse. Ohne overwrite werden nur leere Felder gefüllt,
+     * damit eigene Eingaben nicht verloren gehen.
+     */
+    applyAi(result, { overwrite = false } = {}) {
+      const map = { product_type: "product_type", brand: "brand", color: "color", size: "size" };
+      const changed = [];
+      for (const [key, field] of Object.entries(map)) {
+        const value = result[key];
+        if (!value) continue;
+        const el = f(field);
+        if (overwrite || !el.value.trim()) {
+          el.value = value;
+          el.classList.add("is-ai");
+          changed.push(key);
+        }
+      }
+      if (overwrite) {
+        titleAuto = true;
+        descAuto = true;
+      }
+      regenerate();
+      return changed;
+    },
     /** Liefert die Werte oder wirft einen Fehler mit verständlicher Meldung. */
     values() {
       const price = parseAmount(f("price").value);

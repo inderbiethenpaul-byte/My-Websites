@@ -1,10 +1,14 @@
 /** Übersicht: Gewinn, Lagerwert, offener Ausgleich, Kennzahlen, Aktivitäten. */
 import { html, mount } from "../lib/html.js";
 import { icon } from "../lib/icons.js";
-import { money, monthLabel, today, relativeTime } from "../lib/format.js";
-import { salesSummary, stockValue, partnerBalance } from "../lib/calc.js";
+import { money, monthLabel, today, relativeTime, date, itemNumber } from "../lib/format.js";
+import {
+  salesSummary, stockValue, partnerBalance, awaitingShipment, staleItems, daysOnline,
+} from "../lib/calc.js";
 import * as store from "../data/store.js";
-import { pageHeader, itemCard, hydratePhotos, emptyState } from "./components.js";
+import { render } from "../router.js";
+import { errorToast, toast } from "../lib/ui.js";
+import { pageHeader, itemCard, hydratePhotos, emptyState, photoImg } from "./components.js";
 
 export function dashboardView(root) {
   const s = store.state;
@@ -20,6 +24,8 @@ export function dashboardView(root) {
     sold: s.items.filter((i) => i.status === "sold").length,
   };
   const recent = s.items.filter((i) => i.status !== "sold").slice(0, 6);
+  const toShip = awaitingShipment(s.items);
+  const stale = staleItems(s.items, Number(s.settings.staleDays) || 30);
   const hour = new Date().getHours();
   const greeting = hour < 11 ? "Guten Morgen" : hour < 18 ? "Hallo" : "Guten Abend";
 
@@ -33,11 +39,11 @@ export function dashboardView(root) {
 
       <section class="kpis">
         <article class="kpi kpi--hero">
-          <div class="kpi__head">${icon("trend")} Gewinn ${monthLabel(month)}</div>
-          <div class="kpi__value ${thisMonth.profit < 0 ? "neg" : ""}">${money(thisMonth.profit)}</div>
+          <div class="kpi__head">${icon("trend")} Gewinn gesamt</div>
+          <div class="kpi__value ${total.profit < 0 ? "neg" : ""}">${money(total.profit)}</div>
           <div class="kpi__foot">
-            <span>pro Person <strong>${money(thisMonth.profitPerPerson)}</strong></span>
-            <span class="muted">Gesamt ${money(total.profit)} · je ${money(total.profitPerPerson)}</span>
+            <span>pro Person <strong>${money(total.profitPerPerson)}</strong> · ${total.count} ${total.count === 1 ? "Verkauf" : "Verkäufe"}</span>
+            <span class="muted">${monthLabel(month)}: ${money(thisMonth.profit)}</span>
           </div>
         </article>
 
@@ -77,6 +83,41 @@ export function dashboardView(root) {
         </div>
       </section>
 
+      ${toShip.length || stale.length
+        ? html`<section class="panel reminders">
+            <div class="panel__head">
+              <h2 class="panel__title">${icon("bell")} Erinnerungen</h2>
+              <span class="badge badge--warn">${toShip.length + stale.length}</span>
+            </div>
+            <ul class="reminder-list">
+              ${toShip.map(
+                (it) => html`<li class="reminder">
+                  <a class="reminder__item" href="#/items/${it.id}">
+                    ${photoImg(it.photos && it.photos[0], "", "thumb")}
+                    <span>
+                      <strong>${store.itemLabel(it)}</strong> ${itemNumber(it.number)}
+                      <span class="muted small">Verkauft am ${date(it.sold_at)} – noch versenden</span>
+                    </span>
+                  </a>
+                  <button class="btn btn--secondary btn--sm" data-ship="${it.id}">${icon("check")} Versendet</button>
+                </li>`
+              )}
+              ${stale.map(
+                (it) => html`<li class="reminder">
+                  <a class="reminder__item" href="#/items/${it.id}">
+                    ${photoImg(it.photos && it.photos[0], "", "thumb")}
+                    <span>
+                      <strong>${store.itemLabel(it)}</strong> ${itemNumber(it.number)}
+                      <span class="muted small">Seit ${daysOnline(it)} Tagen online, nicht verkauft – Preis prüfen?</span>
+                    </span>
+                  </a>
+                  <a class="btn btn--ghost btn--sm" href="#/items/${it.id}">Ansehen ${icon("arrowRight")}</a>
+                </li>`
+              )}
+            </ul>
+          </section>`
+        : ""}
+
       <div class="dash-grid">
         <section class="panel">
           <div class="panel__head">
@@ -111,4 +152,16 @@ export function dashboardView(root) {
       </div>`
   );
   hydratePhotos(root);
+
+  root.querySelectorAll("[data-ship]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try {
+        await store.markShipped(b.dataset.ship);
+        toast("Als versendet markiert", "success");
+        render();
+      } catch (err) {
+        errorToast(err);
+      }
+    })
+  );
 }

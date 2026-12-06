@@ -16,6 +16,7 @@ import { salesView } from "./views/sales.js";
 import { balanceView } from "./views/balance.js";
 import { settingsView } from "./views/settings.js";
 import { moreView } from "./views/more.js";
+import { analyticsView } from "./views/analytics.js";
 
 const NAV = [
   { path: "/", label: "Übersicht", icon: "dashboard" },
@@ -24,6 +25,7 @@ const NAV = [
   { path: "/purchases", label: "Einkäufe", icon: "bag" },
   { path: "/sales", label: "Verkäufe", icon: "tag" },
   { path: "/balance", label: "Ausgleich", icon: "scale" },
+  { path: "/analytics", label: "Trendradar", icon: "chart" },
   { path: "/settings", label: "Einstellungen", icon: "settings" },
 ];
 
@@ -97,7 +99,7 @@ document.addEventListener("route", (e) => {
   $$("[data-nav]").forEach((a) => {
     let active = isActive(a.dataset.nav, path);
     if (a.dataset.nav === "/more") {
-      active = ["/more", "/sales", "/balance", "/settings"].some((p) => isActive(p, path));
+      active = ["/more", "/sales", "/balance", "/analytics", "/settings"].some((p) => isActive(p, path));
     }
     a.classList.toggle("is-active", active);
     if (active) a.setAttribute("aria-current", "page");
@@ -116,6 +118,7 @@ function registerRoutes() {
   router.route("/purchases/:id", purchaseView);
   router.route("/sales", salesView);
   router.route("/balance", balanceView);
+  router.route("/analytics", analyticsView);
   router.route("/settings", settingsView);
   router.route("/more", moreView);
   router.fallback(dashboardView);

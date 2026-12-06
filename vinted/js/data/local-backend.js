@@ -121,6 +121,10 @@ export function createLocalBackend() {
       return request(store("blobs").get(path));
     },
 
+    async analyze() {
+      throw new Error("KI-Erkennung funktioniert nur mit Supabase-Verbindung.");
+    },
+
     async removePhotos(paths) {
       const s = store("blobs", "readwrite");
       await Promise.all(paths.map((p) => request(s.delete(p))));

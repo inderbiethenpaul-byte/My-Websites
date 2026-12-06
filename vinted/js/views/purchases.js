@@ -10,6 +10,7 @@ import {
   pageHeader, emptyState, photoPicker, segmented, typeOptions, statusBadge, photoImg, hydratePhotos,
 } from "./components.js";
 import { uuid } from "../lib/uuid.js";
+import { buildTitle, buildDescription } from "../lib/template.js";
 
 /* ------------------------------------------------------------------------ */
 /* Liste                                                                    */
@@ -93,7 +94,7 @@ export function newPurchaseView(root) {
             </label>
             <div class="field">
               <span class="field__label">Wer hat bezahlt?</span>
-              ${segmented("paid_by", store.me())}
+              ${segmented("paid_by", store.me(), { split: true })}
             </div>
           </div>
           <label class="field">
@@ -145,6 +146,7 @@ export function newPurchaseView(root) {
             <select class="input" name="product_type" aria-label="Produktart">${typeOptions(r.product_type || "")}</select>
             <input class="input" name="brand" placeholder="Marke (optional)" value="${r.brand || ""}" autocomplete="off" aria-label="Marke" />
             <div class="bundle-row__photos" data-photos-slot="${r.id}"></div>
+            <div class="bundle-row__ai small" data-ai-status="${r.id}">${r.aiText || ""}</div>
           </div>
           <div class="bundle-row__end">
             <span class="muted small">Anteil</span>
@@ -164,7 +166,17 @@ export function newPurchaseView(root) {
         const holder = document.createElement("div");
         holder.dataset.photos = r.id;
         slot.replaceWith(holder);
-        pickers.set(r.id, photoPicker(holder, { compact: true }));
+        let last = 0;
+        pickers.set(
+          r.id,
+          photoPicker(holder, {
+            compact: true,
+            onChange(count) {
+              if (count > last && store.aiAvailable()) analyzeRow(r);
+              last = count;
+            },
+          })
+        );
       }
     }
     $("[data-count]", root).textContent = `(${rows.length})`;
@@ -175,6 +187,35 @@ export function newPurchaseView(root) {
         renderRows();
       })
     );
+  }
+
+  /** KI-Erkennung für eine Bundle-Zeile: füllt Produktart & Marke, merkt sich Farbe & Größe. */
+  async function analyzeRow(r) {
+    const status = () => rowsEl.querySelector(`[data-ai-status="${r.id}"]`);
+    const setStatus = (text, cls = "") => {
+      r.aiText = text;
+      const el = status();
+      if (el) {
+        el.textContent = text;
+        el.className = `bundle-row__ai small ${cls}`;
+      }
+    };
+    setStatus("✨ Wird erkannt …", "muted");
+    try {
+      const result = await store.analyzePhotos(pickers.get(r.id).getBlobs());
+      r.ai = result;
+      const el = rowsEl.querySelector(`[data-row="${r.id}"]`);
+      if (el) {
+        const type = el.querySelector("[name=product_type]");
+        const brand = el.querySelector("[name=brand]");
+        if (result.product_type && !type.value) type.value = result.product_type;
+        if (result.brand && !brand.value.trim()) brand.value = result.brand;
+      }
+      const label = [result.color, result.size && `Gr. ${result.size}`].filter(Boolean).join(" · ");
+      setStatus(`✓ Erkannt${label ? `: ${label}` : ""}`, "pos");
+    } catch (err) {
+      setStatus(`Erkennung fehlgeschlagen: ${err.message}`, "warn");
+    }
   }
 
   $("[data-add-row]", root).addEventListener("click", () => {
@@ -196,14 +237,23 @@ export function newPurchaseView(root) {
         const d = store.state.settings.defaults;
         const entries = rows.map((r) => {
           const el = rowsEl.querySelector(`[data-row="${r.id}"]`);
-          return {
+          const entry = {
             product_type: el.querySelector("[name=product_type]").value,
             brand: el.querySelector("[name=brand]").value.trim(),
+            color: (r.ai && r.ai.color) || "",
+            size: (r.ai && r.ai.size) || "",
             cut: d.cut,
             length: d.length,
             condition: d.condition,
             photos: pickers.get(r.id) ? pickers.get(r.id).getBlobs() : [],
           };
+          // Mit erkannter Produktart entsteht direkt ein fertiger Entwurf
+          if (entry.product_type) {
+            entry.title = buildTitle(entry, store.state.settings);
+            entry.description = buildDescription(entry, store.state.settings);
+            entry.status = "draft";
+          }
+          return entry;
         });
         const { purchase, items } = await store.createPurchase(
           {
@@ -263,7 +313,7 @@ export function purchaseView(root, { id }) {
           </label>
           <div class="field">
             <span class="field__label">Wer hat bezahlt?</span>
-            ${segmented("paid_by", p.paid_by)}
+            ${segmented("paid_by", p.paid_by, { split: true })}
           </div>
           <label class="field">
             <span class="field__label">Notiz</span>

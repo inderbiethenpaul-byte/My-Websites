@@ -8,6 +8,7 @@ export function moreView(root) {
   const links = [
     ["#/sales", "tag", "Verkäufe", "Gewinn pro Artikel und Monat"],
     ["#/balance", "scale", "Ausgleich", "Wer schuldet wem wie viel"],
+    ["#/analytics", "chart", "Trendradar", "Statistiken, Top-Marken & Kategorien"],
     ["#/purchases", "bag", "Einkäufe", "Alle Einkäufe und Bundles"],
     ["#/settings", "settings", "Einstellungen", "Vorlagen, Preisliste, Export"],
   ];
