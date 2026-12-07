@@ -124,8 +124,27 @@ function registerRoutes() {
   router.fallback(dashboardView);
 }
 
+/** Startbildschirm ausblenden – mindestens kurz zeigen, damit die Animation wirkt. */
+function hideSplash() {
+  const el = document.getElementById("splash");
+  if (!el || el.classList.contains("is-out")) return;
+  const wait = Math.max(0, 900 - performance.now());
+  setTimeout(() => {
+    el.classList.add("is-out");
+    setTimeout(() => el.remove(), 600);
+  }, wait);
+}
+
 async function boot() {
   const app = $("#app");
+  try {
+    await bootInner(app);
+  } finally {
+    hideSplash();
+  }
+}
+
+async function bootInner(app) {
   try {
     const session = await store.init();
     if (!session) {

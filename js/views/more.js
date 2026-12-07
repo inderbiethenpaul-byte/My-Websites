@@ -12,9 +12,23 @@ export function moreView(root) {
     ["#/purchases", "bag", "Einkäufe", "Alle Einkäufe und Bundles"],
     ["#/settings", "settings", "Einstellungen", "Vorlagen, Preisliste, Export"],
   ];
+  const standalone =
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
   mount(
     root,
     html`${pageHeader({ title: "Mehr" })}
+      ${standalone
+        ? ""
+        : html`<section class="panel install-card">
+            <img src="img/icon-192.png" alt="" width="56" height="56" />
+            <div>
+              <h2 class="panel__title">Als App installieren</h2>
+              <p class="muted small" style="margin:4px 0 0">
+                iPhone/iPad: In Safari unten auf <strong>Teilen</strong> tippen → <strong>Zum Home-Bildschirm</strong>.
+                Dann öffnet sich Vinted Desk wie eine echte App – im Vollbild, mit eigenem Icon.
+              </p>
+            </div>
+          </section>`}
       <div class="list">
         ${links.map(
           ([href, ic, title, sub]) => html`<a class="list-row" href="${href}">

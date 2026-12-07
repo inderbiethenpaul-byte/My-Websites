@@ -2,6 +2,7 @@
 import { html, mount } from "../lib/html.js";
 import { icon } from "../lib/icons.js";
 import * as store from "../data/store.js";
+import { compressImage, isImage } from "../lib/images.js";
 
 export function aiBox(container, { onRetry } = {}) {
   function set(state, data = {}) {
@@ -64,6 +65,38 @@ export async function runAi(box, blobs) {
   box.set("busy");
   try {
     const result = await store.analyzePhotos(blobs);
+    box.set("done", { result });
+    return result;
+  } catch (err) {
+    box.set("error", { message: err.message || String(err) });
+    return null;
+  }
+}
+
+/** Öffnet die Kamera (bzw. Fotoauswahl) für ein einzelnes Foto. */
+export function pickPhoto() {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.setAttribute("capture", "environment");
+    input.addEventListener("change", () => resolve(input.files[0] && isImage(input.files[0]) ? input.files[0] : null));
+    input.addEventListener("cancel", () => resolve(null));
+    input.click();
+  });
+}
+
+/**
+ * Etikett scannen: Foto vom Etikett + (bis zu 3) Artikelfotos an die KI.
+ * Das Etikett-Foto wird nicht ins Listing übernommen.
+ */
+export async function scanLabel(box, otherBlobs = []) {
+  const file = await pickPhoto();
+  if (!file) return null;
+  box.set("busy");
+  try {
+    const label = await compressImage(file);
+    const result = await store.analyzePhotos([label, ...otherBlobs.slice(0, 3)]);
     box.set("done", { result });
     return result;
   } catch (err) {

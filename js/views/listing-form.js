@@ -239,14 +239,14 @@ export function listingForm(container, { item = null, withPurchase = false } = {
      * Übernimmt KI-Ergebnisse. Ohne overwrite werden nur leere Felder gefüllt,
      * damit eigene Eingaben nicht verloren gehen.
      */
-    applyAi(result, { overwrite = false } = {}) {
+    applyAi(result, { overwrite = false, force = [] } = {}) {
       const map = { product_type: "product_type", brand: "brand", color: "color", size: "size" };
       const changed = [];
       for (const [key, field] of Object.entries(map)) {
         const value = result[key];
         if (!value) continue;
         const el = f(field);
-        if (overwrite || !el.value.trim()) {
+        if (overwrite || force.includes(key) || !el.value.trim()) {
           el.value = value;
           el.classList.add("is-ai");
           changed.push(key);
