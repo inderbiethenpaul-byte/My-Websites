@@ -124,15 +124,24 @@ function registerRoutes() {
   router.fallback(dashboardView);
 }
 
-/** Startbildschirm ausblenden – mindestens kurz zeigen, damit die Animation wirkt. */
-function hideSplash() {
+/**
+ * Startbildschirm: läuft ca. 6 Sekunden (Logo, Name, Ladebalken).
+ * Antippen überspringt ihn; bei "Bewegung reduzieren" verschwindet er sofort.
+ */
+const SPLASH_MS = 6000;
+function closeSplash() {
   const el = document.getElementById("splash");
   if (!el || el.classList.contains("is-out")) return;
-  const wait = Math.max(0, 900 - performance.now());
-  setTimeout(() => {
-    el.classList.add("is-out");
-    setTimeout(() => el.remove(), 600);
-  }, wait);
+  el.classList.add("is-out");
+  setTimeout(() => el.remove(), 700);
+}
+(() => {
+  const el = document.getElementById("splash");
+  if (el) el.addEventListener("click", closeSplash);
+})();
+function hideSplash() {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(closeSplash, reduced ? 0 : Math.max(0, SPLASH_MS - performance.now()));
 }
 
 async function boot() {

@@ -139,6 +139,9 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
             </div>
           </div>`
         )}
+        ${entries.length > 1
+          ? html`<button type="button" class="photo-all-bg" data-bg-all>${icon("wand")}<span>Hintergrund für alle</span></button>`
+          : ""}
         <label class="photo-add">
           <input type="file" accept="image/*" multiple hidden />
           ${icon("camera")}
@@ -172,9 +175,9 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
     container.querySelectorAll("[data-bg]").forEach((b) =>
       b.addEventListener("click", async () => {
         const i = Number(b.dataset.bg);
-        const res = await bgDialog(entries[i].blob);
+        const res = await bgDialog([entries[i].blob]);
         if (!res) return;
-        const fresh = { blob: res.blob, url: URL.createObjectURL(res.blob) };
+        const fresh = { blob: res.blobs[0], url: URL.createObjectURL(res.blobs[0]) };
         if (res.mode === "replace") {
           URL.revokeObjectURL(entries[i].url);
           entries[i] = fresh;
@@ -184,6 +187,21 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
         render();
       })
     );
+    const allBtn = container.querySelector("[data-bg-all]");
+    if (allBtn) {
+      allBtn.addEventListener("click", async () => {
+        const res = await bgDialog(entries.map((e) => e.blob));
+        if (!res) return;
+        const fresh = res.blobs.map((blob) => ({ blob, url: URL.createObjectURL(blob) }));
+        if (res.mode === "replace") {
+          entries.forEach((e) => URL.revokeObjectURL(e.url));
+          entries = fresh;
+        } else {
+          entries = [...entries, ...fresh];
+        }
+        render();
+      });
+    }
     container.querySelectorAll("[data-first]").forEach((b) =>
       b.addEventListener("click", () => {
         const [e] = entries.splice(Number(b.dataset.first), 1);

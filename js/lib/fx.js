@@ -35,7 +35,7 @@ export function confetti() {
   const dpr = window.devicePixelRatio || 1;
   const w = (canvas.width = innerWidth * dpr);
   const h = (canvas.height = innerHeight * dpr);
-  const colors = ["#5b8dff", "#8a3dff", "#00d1c1", "#ffffff", "#ffc65c", "#ff7bc0"];
+  const colors = ["#4d82ff", "#8fb0ff", "#ffffff", "#ffd36b", "#2f5fd6"];
   const parts = Array.from({ length: 160 }, () => ({
     x: w / 2 + (Math.random() - 0.5) * w * 0.3,
     y: h * 0.35,
