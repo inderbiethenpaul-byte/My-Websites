@@ -158,8 +158,11 @@ export function createSupabaseBackend({ url, anonKey }) {
         } catch {
           /* Antwort war kein JSON */
         }
-        if (/Failed to send|NetworkError|Load failed|not found/i.test(message)) {
-          message = "KI-Funktion nicht erreichbar – ist „analyze-item“ in Supabase eingerichtet?";
+        if (/not found/i.test(message)) {
+          message = "KI-Funktion „analyze-item“ nicht gefunden – heißt sie in Supabase genau so?";
+        } else if (/Failed to send|NetworkError|Load failed/i.test(message)) {
+          // Meist: Funktion startet nicht (Fehler im eingefügten Code) oder kein Internet
+          message = `KI-Funktion antwortet nicht – evtl. Fehler im Code der Funktion (Details: ${error.message})`;
         }
         throw new Error(message);
       }
