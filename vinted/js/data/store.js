@@ -272,6 +272,15 @@ export async function removeItemPhoto(id, path) {
   await backend.removePhotos([path]).catch(() => {});
 }
 
+/** Ersetzt ein Foto (z. B. nach dem Freistellen) an derselben Stelle. */
+export async function replaceItemPhoto(id, oldPath, blob) {
+  const item = getItem(id);
+  const [newPath] = await uploadPhotos([blob]);
+  await updateItem(id, { photos: (item.photos || []).map((p) => (p === oldPath ? newPath : p)) });
+  await backend.removePhotos([oldPath]).catch(() => {});
+  return newPath;
+}
+
 export async function setItemPhotos(id, photos) {
   return updateItem(id, { photos });
 }

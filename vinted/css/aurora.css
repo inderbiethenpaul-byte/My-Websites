@@ -257,3 +257,170 @@ h1,
 .tab--primary .tab__label {
   color: var(--accent-strong);
 }
+
+/* ---------- Startbildschirm ---------- */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background:
+    radial-gradient(60vmax 60vmax at 30% 10%, rgba(47, 107, 255, 0.45), transparent 60%),
+    radial-gradient(50vmax 50vmax at 85% 90%, rgba(138, 61, 255, 0.4), transparent 60%),
+    #070b1a;
+  transition: opacity 500ms var(--ease), visibility 500ms;
+}
+#splash.is-out {
+  opacity: 0;
+  visibility: hidden;
+}
+.splash__logo {
+  position: relative;
+  border-radius: 26px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  animation: splash-pop 700ms var(--ease) both;
+}
+/* Leuchten hinter dem Logo als eigene Fläche (ein großer box-shadow wird bei
+   der Animation in manchen Browsern rechteckig abgeschnitten) */
+.splash__logo::before {
+  content: "";
+  position: absolute;
+  inset: -90px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(80, 100, 255, 0.55) 0%, rgba(80, 100, 255, 0) 65%);
+}
+.splash__logo img {
+  display: block;
+  border-radius: 26px;
+}
+.splash__name {
+  font-family: "Space Grotesk", var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: splash-rise 700ms 150ms var(--ease) both;
+}
+@keyframes splash-pop {
+  from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+}
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* ---------- Ladeplatzhalter: schimmernde Fläche, bis ein Foto da ist ---------- */
+img[data-photo]:not([src]),
+.ai-shimmer {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.04) 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* ---------- Hintergrund-Werkzeug ---------- */
+.bg-tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.bg-tool__stage {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.bg-tool__stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+}
+.bg-tool__busy {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: var(--s-6);
+  text-align: center;
+}
+.bg-tool__bar {
+  width: 220px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.bg-tool__bar div {
+  width: 0;
+  height: 100%;
+  background: var(--gradient);
+  transition: width 200ms;
+}
+.bg-tool__swatches {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.bg-swatch {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.bg-swatch input {
+  position: absolute;
+  opacity: 0;
+}
+.bg-swatch__chip {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--border-strong);
+}
+.bg-swatch input:checked + .bg-swatch__chip {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.bg-swatch input:focus-visible + .bg-swatch__chip {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bg-swatch__chip--white { background: #ffffff; }
+.bg-swatch__chip--grey { background: #eef0f3; }
+.bg-swatch__chip--studio { background: radial-gradient(circle at 50% 40%, #ffffff, #dfe3ea); }
+.bg-swatch__chip--cream { background: #f6f1e8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash__logo,
+  .splash__name,
+  img[data-photo]:not([src]) {
+    animation: none;
+  }
+}
+
+.install-card {
+  display: flex;
+  gap: var(--s-4);
+  align-items: center;
+  margin-bottom: var(--s-4);
+}
+.install-card img {
+  flex: none;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(80, 100, 255, 0.4);
+}
+
+[hidden] {
+  display: none !important;
+}

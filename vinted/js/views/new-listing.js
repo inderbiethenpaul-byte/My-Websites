@@ -6,7 +6,7 @@ import { navigate } from "../router.js";
 import { busy, errorToast, toast } from "../lib/ui.js";
 import { pageHeader, photoPicker } from "./components.js";
 import { listingForm } from "./listing-form.js";
-import { aiBox, runAi } from "./ai-box.js";
+import { aiBox, runAi, scanLabel } from "./ai-box.js";
 
 export function newListingView(root) {
   mount(
@@ -20,7 +20,10 @@ export function newListingView(root) {
           <section class="panel sticky">
             <h2 class="panel__title">Fotos</h2>
             <div id="photos"></div>
-            <p class="muted small">Das erste Foto wird zum Titelbild. Bilder werden automatisch verkleinert.</p>
+            <p class="muted small">Das erste Foto wird zum Titelbild. Mit ${icon("wand")} entfernst du den Hintergrund.</p>
+            ${store.aiAvailable()
+              ? html`<button type="button" class="btn btn--secondary btn--block" data-label>${icon("tag")} Etikett scannen</button>`
+              : ""}
             <div id="ai-box"></div>
           </section>
         </div>
@@ -57,6 +60,18 @@ export function newListingView(root) {
   });
   const lf = listingForm($("#form", root), { withPurchase: true });
   box.set(store.aiAvailable() ? "idle" : "unavailable");
+
+  const labelBtn = $("[data-label]", root);
+  if (labelBtn) {
+    labelBtn.addEventListener("click", async () => {
+      const result = await scanLabel(box, picker.getBlobs());
+      if (result) {
+        // Marke und Größe vom Etikett sind verlässlicher als vom Foto
+        lf.applyAi(result, { force: ["brand", "size"] });
+        toast("Etikett erkannt", "success");
+      }
+    });
+  }
 
   root.querySelectorAll("[data-save]").forEach((btn) =>
     btn.addEventListener("click", () =>

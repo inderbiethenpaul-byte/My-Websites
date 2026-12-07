@@ -11,7 +11,8 @@ import { compressImage, isImage } from "../lib/images.js";
 import { pageHeader, statusBadge, hydratePhotos, emptyState } from "./components.js";
 import { listingForm } from "./listing-form.js";
 import { soldDialog } from "./sold-dialog.js";
-import { aiBox, runAi } from "./ai-box.js";
+import { aiBox, runAi, scanLabel } from "./ai-box.js";
+import { bgDialog } from "./bg-dialog.js";
 
 export function itemView(root, { id }) {
   const item = store.getItem(id);
@@ -43,7 +44,8 @@ export function itemView(root, { id }) {
                   ${i === 0 ? html`<span class="photo-thumb__badge">Titelbild</span>` : ""}
                   <div class="photo-thumb__tools">
                     ${i > 0 ? html`<button class="icon-btn icon-btn--sm" data-first="${p}" title="Als Titelbild">${icon("up")}</button>` : ""}
-                    <button class="icon-btn icon-btn--sm" data-remove-photo="${p}" title="Foto löschen">${icon("x")}</button>
+                    <button class="icon-btn icon-btn--sm" data-bg="${p}" title="Hintergrund entfernen" aria-label="Hintergrund entfernen">${icon("wand")}</button>
+                    <button class="icon-btn icon-btn--sm" data-remove-photo="${p}" title="Foto löschen" aria-label="Foto löschen">${icon("x")}</button>
                   </div>
                 </div>`
               )}
@@ -53,7 +55,10 @@ export function itemView(root, { id }) {
               </label>
             </div>
             ${store.aiAvailable() && item.photos && item.photos.length
-              ? html`<button class="btn btn--secondary btn--block btn--sm" data-ai>${icon("sparkle")} Mit KI erkennen</button>
+              ? html`<button class="btn btn--secondary btn--block btn--sm" data-ai>${icon("sparkle")} Mit KI erkennen</button>`
+              : ""}
+            ${store.aiAvailable()
+              ? html`<button class="btn btn--secondary btn--block btn--sm" data-label>${icon("tag")} Etikett scannen</button>
                   <div id="ai-box"></div>`
               : ""}
           </section>
@@ -114,9 +119,26 @@ export function itemView(root, { id }) {
   hydratePhotos(root);
   const lf = listingForm($("#form", root), { item });
 
+  const aiHolder = $("#ai-box", root);
+  const box = aiHolder ? aiBox(aiHolder) : null;
+  const labelBtn = $("[data-label]", root);
+  if (labelBtn && box) {
+    labelBtn.addEventListener("click", async () => {
+      try {
+        const others = await Promise.all((item.photos || []).slice(0, 3).map((p) => store.photoBlob(p)));
+        const result = await scanLabel(box, others.filter(Boolean));
+        if (result) {
+          lf.applyAi(result, { force: ["brand", "size"] });
+          toast("Etikett erkannt – prüfen und speichern", "success");
+        }
+      } catch (err) {
+        errorToast(err);
+      }
+    });
+  }
+
   const aiBtn = $("[data-ai]", root);
-  if (aiBtn) {
-    const box = aiBox($("#ai-box", root));
+  if (aiBtn && box) {
     aiBtn.addEventListener("click", () =>
       busy(aiBtn, async () => {
         try {
@@ -277,6 +299,25 @@ export function itemView(root, { id }) {
       if (!ok) return;
       try {
         await store.removeItemPhoto(item.id, b.dataset.removePhoto);
+        render();
+      } catch (err) {
+        errorToast(err);
+      }
+    })
+  );
+
+  root.querySelectorAll("[data-bg]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try {
+        const source = await store.photoBlob(b.dataset.bg);
+        if (!source) throw new Error("Foto konnte nicht geladen werden.");
+        const res = await bgDialog(source);
+        if (!res) return;
+        await busy(b, async () => {
+          if (res.mode === "replace") await store.replaceItemPhoto(item.id, b.dataset.bg, res.blob);
+          else await store.addItemPhotos(item.id, [res.blob]);
+        });
+        toast(res.mode === "replace" ? "Foto ersetzt" : "Freigestelltes Foto hinzugefügt", "success");
         render();
       } catch (err) {
         errorToast(err);

@@ -1,4 +1,5 @@
 /** Wiederverwendbare Bausteine für mehrere Ansichten. */
+import { bgDialog } from "./bg-dialog.js";
 import { html, raw, mount, $$ } from "../lib/html.js";
 import { icon } from "../lib/icons.js";
 import { money, itemNumber } from "../lib/format.js";
@@ -132,8 +133,9 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
             <img src="${e.url}" alt="Foto ${i + 1}" />
             ${i === 0 ? html`<span class="photo-thumb__badge">Titelbild</span>` : ""}
             <div class="photo-thumb__tools">
-              ${i > 0 ? html`<button type="button" class="icon-btn icon-btn--sm" data-first="${i}" title="Als Titelbild">${icon("up")}</button>` : ""}
-              <button type="button" class="icon-btn icon-btn--sm" data-remove="${i}" title="Entfernen">${icon("x")}</button>
+              ${i > 0 ? html`<button type="button" class="icon-btn icon-btn--sm" data-first="${i}" title="Als Titelbild" aria-label="Als Titelbild">${icon("up")}</button>` : ""}
+              <button type="button" class="icon-btn icon-btn--sm" data-bg="${i}" title="Hintergrund entfernen" aria-label="Hintergrund entfernen">${icon("wand")}</button>
+              <button type="button" class="icon-btn icon-btn--sm" data-remove="${i}" title="Entfernen" aria-label="Foto entfernen">${icon("x")}</button>
             </div>
           </div>`
         )}
@@ -165,6 +167,21 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
         URL.revokeObjectURL(e.url);
         render();
         onChange && onChange(entries.length);
+      })
+    );
+    container.querySelectorAll("[data-bg]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const i = Number(b.dataset.bg);
+        const res = await bgDialog(entries[i].blob);
+        if (!res) return;
+        const fresh = { blob: res.blob, url: URL.createObjectURL(res.blob) };
+        if (res.mode === "replace") {
+          URL.revokeObjectURL(entries[i].url);
+          entries[i] = fresh;
+        } else {
+          entries.splice(i + 1, 0, fresh);
+        }
+        render();
       })
     );
     container.querySelectorAll("[data-first]").forEach((b) =>
