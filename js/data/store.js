@@ -145,12 +145,34 @@ export async function removeCustomBackground(id) {
  * KI-Erkennung: Fotos (Blobs) → { product_type, brand, color, size, confidence, notes }.
  * Höchstens 4 Fotos, vorher verkleinert.
  */
-export async function analyzePhotos(blobs) {
+/** Überlastung bei Google (kein echter Fehler) → kurz warten und erneut versuchen. */
+const isBusyError = (err) =>
+  /high demand|overloaded|unavailable|try again later|503|500|502|504|resource has been exhausted/i.test(
+    String((err && err.message) || err)
+  );
+
+export async function analyzePhotos(blobs, { onRetry } = {}) {
   if (!blobs.length) throw new Error("Bitte zuerst Fotos hinzufügen.");
   const images = [];
   for (const b of blobs.slice(0, 4)) images.push(await toAiImage(b));
   const types = state.settings.productTypes.map((t) => ({ key: t.key, label: t.label }));
-  const result = await backend.analyze({ images, types });
+  const waits = [3, 8, 15];
+  let result;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      result = await backend.analyze({ images, types });
+      break;
+    } catch (err) {
+      if (!isBusyError(err) || attempt >= waits.length) {
+        if (isBusyError(err)) {
+          throw new Error("Googles KI ist gerade überlastet. Versuch es in ein paar Minuten nochmal – deine Fotos bleiben drin.");
+        }
+        throw err;
+      }
+      if (onRetry) onRetry(attempt + 1, waits[attempt]);
+      await new Promise((r) => setTimeout(r, waits[attempt] * 1000));
+    }
+  }
   const known = new Set(types.map((t) => t.key));
   return {
     product_type: known.has(result.product_type) ? result.product_type : "",

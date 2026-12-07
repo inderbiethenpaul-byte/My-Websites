@@ -21,7 +21,10 @@ export function aiBox(container, { onRetry } = {}) {
       return;
     }
     if (state === "busy") {
-      mount(container, html`<div class="ai-note is-busy"><span class="ai-spinner"></span><span>Fotos werden analysiert …</span></div>`);
+      mount(
+        container,
+        html`<div class="ai-note is-busy"><span class="ai-spinner"></span><span>${data.text || "Fotos werden analysiert …"}</span></div>`
+      );
       return;
     }
     if (state === "done") {
@@ -60,11 +63,14 @@ export function aiBox(container, { onRetry } = {}) {
   return { set };
 }
 
+const retryNote = (box) => (n, secs) =>
+  box.set("busy", { text: `Google ist gerade ausgelastet – neuer Versuch (${n}/3) in ${secs} Sekunden …` });
+
 /** Führt die Erkennung aus und zeigt den Status in der Box an. */
 export async function runAi(box, blobs) {
   box.set("busy");
   try {
-    const result = await store.analyzePhotos(blobs);
+    const result = await store.analyzePhotos(blobs, { onRetry: retryNote(box) });
     box.set("done", { result });
     return result;
   } catch (err) {
@@ -96,7 +102,7 @@ export async function scanLabel(box, otherBlobs = []) {
   box.set("busy");
   try {
     const label = await compressImage(file);
-    const result = await store.analyzePhotos([label, ...otherBlobs.slice(0, 3)]);
+    const result = await store.analyzePhotos([label, ...otherBlobs.slice(0, 3)], { onRetry: retryNote(box) });
     box.set("done", { result });
     return result;
   } catch (err) {

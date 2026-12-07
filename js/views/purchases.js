@@ -202,7 +202,9 @@ export function newPurchaseView(root) {
     };
     setStatus("✨ Wird erkannt …", "muted");
     try {
-      const result = await store.analyzePhotos(pickers.get(r.id).getBlobs());
+      const result = await store.analyzePhotos(pickers.get(r.id).getBlobs(), {
+        onRetry: (n, secs) => setStatus(`Google ausgelastet – neuer Versuch in ${secs} s …`, "muted"),
+      });
       r.ai = result;
       const el = rowsEl.querySelector(`[data-row="${r.id}"]`);
       if (el) {
