@@ -9,6 +9,8 @@
 // Secrets (Supabase → Edge Functions → Secrets):
 //   GEMINI_API_KEY   – Pflicht, aus Google AI Studio
 //   GEMINI_MODEL     – optional, Standard: gemini-flash-latest
+//   GEMINI_FALLBACK_MODELS – optional, Ersatzmodelle bei Überlastung (Komma-getrennt),
+//                      Standard: gemini-flash-lite-latest
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -72,7 +74,11 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       return json({ error: "GEMINI_API_KEY fehlt (Supabase → Edge Functions → Secrets)." }, 500);
     }
-    const model = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+    const primary = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+    // Ersatzmodelle, falls das Hauptmodell überlastet ist (eigenes Kontingent je Modell)
+    const fallbacks = (Deno.env.get("GEMINI_FALLBACK_MODELS") || "gemini-flash-lite-latest")
+      .split(",").map((m) => m.trim()).filter((m) => m && m !== primary);
+    const models = [primary, ...fallbacks];
 
     const body = await req.json();
     const images: string[] = Array.isArray(body.images) ? body.images.slice(0, MAX_IMAGES) : [];
@@ -83,50 +89,69 @@ Deno.serve(async (req) => {
     }
 
     const keys = [...types.map((t) => String(t.key)), "unbekannt"];
-    const gemini = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: buildPrompt(types) },
-                ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } })),
-              ],
-            },
+    const payload = JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: buildPrompt(types) },
+            ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } })),
           ],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                product_type: { type: "STRING", enum: keys },
-                brand: { type: "STRING" },
-                color: { type: "STRING" },
-                size: { type: "STRING" },
-                confidence: { type: "STRING", enum: ["hoch", "mittel", "niedrig"] },
-                notes: { type: "STRING" },
-              },
-              required: ["product_type", "brand", "color", "size", "confidence", "notes"],
-            },
+        },
+      ],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            product_type: { type: "STRING", enum: keys },
+            brand: { type: "STRING" },
+            color: { type: "STRING" },
+            size: { type: "STRING" },
+            confidence: { type: "STRING", enum: ["hoch", "mittel", "niedrig"] },
+            notes: { type: "STRING" },
           },
-        }),
+          required: ["product_type", "brand", "color", "size", "confidence", "notes"],
+        },
       },
-    );
+    });
 
-    const data = await gemini.json().catch(() => ({}));
-    if (!gemini.ok) {
-      const msg = data?.error?.message || `Gemini-Fehler ${gemini.status}`;
-      const hint = gemini.status === 404
-        ? ` – Modell "${model}" nicht gefunden. Secret GEMINI_MODEL auf ein aktuelles Modell setzen.`
-        : gemini.status === 429
+    // Überlastet (503/500) → kurz warten und nochmal; dann nächstes Modell. 429/404 → direkt nächstes Modell.
+    let data: any = null;
+    let model = primary;
+    let lastStatus = 0;
+    let lastMsg = "";
+    outer: for (const m of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
+          { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: payload },
+        );
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          data = body;
+          model = m;
+          break outer;
+        }
+        lastStatus = res.status;
+        lastMsg = body?.error?.message || `Gemini-Fehler ${res.status}`;
+        const busy = res.status === 503 || res.status === 500 || res.status === 504;
+        if (busy && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        if (busy || res.status === 429 || res.status === 404) continue outer;
+        return json({ error: lastMsg }, 502);
+      }
+    }
+    if (!data) {
+      const hint = lastStatus === 404
+        ? ` – Modell nicht gefunden. Secret GEMINI_MODEL auf ein aktuelles Modell setzen.`
+        : lastStatus === 429
         ? " – Tageslimit des kostenlosen Kontingents erreicht. Später erneut versuchen."
         : "";
-      return json({ error: msg + hint }, 502);
+      return json({ error: lastMsg + hint }, 502);
     }
 
     const text = data?.candidates?.[0]?.content?.parts?.find((p: { text?: string }) => p.text)?.text;
