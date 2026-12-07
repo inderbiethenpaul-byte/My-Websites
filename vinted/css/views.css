@@ -98,7 +98,7 @@
   gap: 4px;
 }
 .photo-thumb__tools .icon-btn {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(7, 11, 26, 0.75);
   color: var(--text);
   box-shadow: var(--shadow-xs);
 }
@@ -153,7 +153,7 @@
   transition: background var(--dur-fast);
 }
 .suggest:hover {
-  background: #dceafd;
+  background: rgba(91, 141, 255, 0.26);
 }
 .suggest .muted {
   font-weight: 400;
@@ -636,7 +636,7 @@
 /* ---------- Erinnerungen ---------- */
 .reminders {
   margin-bottom: var(--s-4);
-  border-color: #f4dcaa;
+  border-color: rgba(255, 198, 92, 0.35);
   background: linear-gradient(180deg, var(--warn-soft), var(--surface) 70%);
 }
 .reminders .panel__title {
@@ -681,7 +681,7 @@
   }
 }
 .stale-panel {
-  border-color: #f4dcaa;
+  border-color: rgba(255, 198, 92, 0.35);
   background: var(--warn-soft);
   display: flex;
   flex-direction: column;
@@ -754,13 +754,13 @@
   position: absolute;
   left: 18%;
   right: 18%;
-  background: #257de0;
+  background: #338ced;
   border-radius: 4px 4px 0 0;
   animation: grow var(--dur) var(--ease) both;
   transform-origin: bottom;
 }
 .colchart__bar.is-neg {
-  background: #9c9c9c;
+  background: #6b7390;
   border-radius: 0 0 4px 4px;
   transform-origin: top;
 }
@@ -874,12 +874,12 @@
 .ranked__bar {
   height: 100%;
   border-radius: 4px;
-  background: #257de0;
+  background: #338ced;
   animation: grow-x var(--dur) var(--ease) both;
   transform-origin: left;
 }
 .ranked__bar.is-neg {
-  background: #9c9c9c;
+  background: #6b7390;
 }
 @keyframes grow-x {
   from {

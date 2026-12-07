@@ -51,6 +51,8 @@ export const DEFAULT_SETTINGS = {
   defaultAccount: "a",
   currency: "EUR",
   staleDays: 30,
+  monthlyGoal: 300,
+  sound: true,
   defaults: {
     cut: "Gerade",
     length: "siehe Bildern",

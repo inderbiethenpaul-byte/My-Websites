@@ -94,6 +94,15 @@ export function settingsView(root) {
             <span class="field__label">Ladenhüter-Erinnerung nach … Tagen online</span>
             <input class="input" name="staleDays" type="number" min="1" max="365" inputmode="numeric" value="${s.staleDays}" style="max-width:160px" />
           </label>
+          <label class="field">
+            <span class="field__label">Monatsziel Gewinn (€)</span>
+            <input class="input" name="monthlyGoal" type="number" min="1" max="100000" inputmode="numeric" value="${s.monthlyGoal}" style="max-width:160px" />
+            <span class="field__hint">Wird auf der Übersicht als Ring angezeigt.</span>
+          </label>
+          <label class="field field--check">
+            <input type="checkbox" name="sound" ${s.sound !== false ? "checked" : ""} />
+            <span>Ton beim Verkauf (Ka-Ching)</span>
+          </label>
         </section>
 
         <section class="panel">
@@ -201,6 +210,8 @@ export function settingsView(root) {
       },
       defaultAccount: form.elements.defaultAccount.value,
       staleDays: Math.max(1, Math.min(365, parseInt(form.elements.staleDays.value, 10) || 30)),
+      monthlyGoal: Math.max(1, Math.min(100000, parseInt(form.elements.monthlyGoal.value, 10) || 300)),
+      sound: form.elements.sound.checked,
       defaults: {
         cut: form.elements.def_cut.value.trim(),
         length: form.elements.def_length.value.trim(),
