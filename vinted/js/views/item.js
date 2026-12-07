@@ -49,6 +49,9 @@ export function itemView(root, { id }) {
                   </div>
                 </div>`
               )}
+              ${(item.photos || []).length > 1
+                ? html`<button type="button" class="photo-all-bg" data-bg-all>${icon("wand")}<span>Hintergrund für alle</span></button>`
+                : ""}
               <label class="photo-add">
                 <input type="file" accept="image/*" multiple hidden data-add-photos />
                 ${icon("camera")}<span>Fotos hinzufügen</span>
@@ -311,11 +314,11 @@ export function itemView(root, { id }) {
       try {
         const source = await store.photoBlob(b.dataset.bg);
         if (!source) throw new Error("Foto konnte nicht geladen werden.");
-        const res = await bgDialog(source);
+        const res = await bgDialog([source]);
         if (!res) return;
         await busy(b, async () => {
-          if (res.mode === "replace") await store.replaceItemPhoto(item.id, b.dataset.bg, res.blob);
-          else await store.addItemPhotos(item.id, [res.blob]);
+          if (res.mode === "replace") await store.replaceItemPhoto(item.id, b.dataset.bg, res.blobs[0]);
+          else await store.addItemPhotos(item.id, res.blobs);
         });
         toast(res.mode === "replace" ? "Foto ersetzt" : "Freigestelltes Foto hinzugefügt", "success");
         render();
@@ -324,6 +327,30 @@ export function itemView(root, { id }) {
       }
     })
   );
+
+  const allBgBtn = $("[data-bg-all]", root);
+  if (allBgBtn) {
+    allBgBtn.addEventListener("click", async () => {
+      try {
+        const paths = [...item.photos];
+        const sources = await Promise.all(paths.map((p) => store.photoBlob(p)));
+        if (sources.some((s) => !s)) throw new Error("Nicht alle Fotos konnten geladen werden.");
+        const res = await bgDialog(sources);
+        if (!res) return;
+        await busy(allBgBtn, async () => {
+          if (res.mode === "replace") {
+            for (let i = 0; i < paths.length; i++) await store.replaceItemPhoto(item.id, paths[i], res.blobs[i]);
+          } else {
+            await store.addItemPhotos(item.id, res.blobs);
+          }
+        });
+        toast(res.mode === "replace" ? "Alle Fotos aktualisiert" : "Neue Fotos hinzugefügt", "success");
+        render();
+      } catch (err) {
+        errorToast(err);
+      }
+    });
+  }
 
   root.querySelectorAll("[data-first]").forEach((b) =>
     b.addEventListener("click", async () => {

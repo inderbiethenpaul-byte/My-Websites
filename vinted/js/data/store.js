@@ -3,6 +3,7 @@
  * Ansichten lesen aus store.state und rufen nur die Funktionen hier auf.
  */
 
+import { uuid } from "../lib/uuid.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
 import { createLocalBackend } from "./local-backend.js";
 import { createSupabaseBackend } from "./supabase-backend.js";
@@ -123,6 +124,22 @@ export async function uploadPhotos(blobs) {
 }
 
 export const photoUrls = (paths) => backend.photoUrls(paths);
+
+/* Eigene Hintergründe (z. B. Hectors Boden) – gemeinsam in den Einstellungen */
+export const customBackgrounds = () => (Array.isArray(state.settings.backgrounds) ? state.settings.backgrounds : []);
+
+export async function addCustomBackground(blob, name) {
+  const [path] = await uploadPhotos([blob]);
+  const bg = { id: uuid(), name: (name || "Eigener Boden").slice(0, 40), path };
+  await saveSettings({ backgrounds: [...customBackgrounds(), bg] });
+  return bg;
+}
+
+export async function removeCustomBackground(id) {
+  const bg = customBackgrounds().find((b) => b.id === id);
+  await saveSettings({ backgrounds: customBackgrounds().filter((b) => b.id !== id) });
+  if (bg) await backend.removePhotos([bg.path]).catch(() => {});
+}
 
 /**
  * KI-Erkennung: Fotos (Blobs) → { product_type, brand, color, size, confidence, notes }.
