@@ -5,6 +5,7 @@ import * as store from "../data/store.js";
 import { openDialog, busy, errorToast, toast } from "../lib/ui.js";
 import { segmented } from "./components.js";
 import { PLATFORMS } from "../lib/defaults.js";
+import { celebrate } from "../lib/fx.js";
 
 export function soldDialog(item) {
   return openDialog({
@@ -71,6 +72,7 @@ export function soldDialog(item) {
               platform: form.elements.platform.value,
             });
             toast("Verkauf gespeichert 🎉", "success");
+            celebrate({ sound: store.state.settings.sound !== false });
             close(row);
           } catch (err) {
             errorToast(err);

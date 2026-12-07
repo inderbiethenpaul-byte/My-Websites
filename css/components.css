@@ -97,7 +97,7 @@
   --btn-border: transparent;
 }
 .btn--secondary:hover {
-  --btn-bg: #dceafd;
+  --btn-bg: rgba(91, 141, 255, 0.26);
   border-color: transparent;
 }
 .btn--ghost {
@@ -647,7 +647,7 @@ a.stat:hover {
   left: 8px;
   padding: 2px 7px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(7, 11, 26, 0.72);
   font-size: var(--fs-xs);
   font-weight: 700;
   -webkit-backdrop-filter: blur(6px);
@@ -977,7 +977,7 @@ div.thumb .icon {
   animation: dialog-in var(--dur) var(--ease);
 }
 .dialog::backdrop {
-  background: rgba(14, 26, 43, 0.35);
+  background: rgba(3, 6, 16, 0.6);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
@@ -1061,7 +1061,7 @@ div.thumb .icon {
   transform: none;
 }
 .toast--success {
-  background: #0f6b3a;
+  background: #0b8a67;
 }
 .toast--danger {
   background: var(--danger);

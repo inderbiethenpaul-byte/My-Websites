@@ -37,6 +37,8 @@ export function navigate(path, { replace = false } = {}) {
   }
 }
 
+let lastRenderedPath = null;
+
 export async function render() {
   if (!renderTarget) return;
   if (typeof current.cleanup === "function") current.cleanup();
@@ -55,6 +57,9 @@ export async function render() {
   }
   const view = match ? match.view : notFound;
   document.dispatchEvent(new CustomEvent("route", { detail: { path } }));
+  // Gestaffeltes Einblenden nur beim Seitenwechsel, nicht nach jedem Speichern
+  renderTarget.classList.toggle("is-new-page", path !== lastRenderedPath);
+  lastRenderedPath = path;
   renderTarget.classList.remove("view-enter");
   void renderTarget.offsetWidth;
   renderTarget.classList.add("view-enter");

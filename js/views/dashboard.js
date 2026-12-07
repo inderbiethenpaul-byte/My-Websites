@@ -9,6 +9,7 @@ import * as store from "../data/store.js";
 import { render } from "../router.js";
 import { errorToast, toast } from "../lib/ui.js";
 import { pageHeader, itemCard, hydratePhotos, emptyState, photoImg } from "./components.js";
+import { countUp } from "../lib/fx.js";
 
 export function dashboardView(root) {
   const s = store.state;
@@ -26,6 +27,17 @@ export function dashboardView(root) {
   const recent = s.items.filter((i) => i.status !== "sold").slice(0, 6);
   const toShip = awaitingShipment(s.items);
   const stale = staleItems(s.items, Number(s.settings.staleDays) || 30);
+  // Monatsziel und Duell (wer hat diesen Monat über sein Konto verkauft)
+  const goal = Math.max(1, Number(s.settings.monthlyGoal) || 300);
+  const goalPct = Math.max(0, Math.min(100, Math.round((thisMonth.profit / goal) * 100)));
+  const ring = 2 * Math.PI * 40;
+  const soldThisMonth = s.items.filter((i) => i.status === "sold" && String(i.sold_at || "").startsWith(month));
+  const duel = ["a", "b"].map((p) => ({
+    p,
+    n: soldThisMonth.filter((i) => (i.vinted_account || "a") === p).length,
+  }));
+  const duelMax = Math.max(1, ...duel.map((x) => x.n));
+  const leader = duel[0].n === duel[1].n ? null : duel[0].n > duel[1].n ? duel[0] : duel[1];
   const hour = new Date().getHours();
   const greeting = hour < 11 ? "Guten Morgen" : hour < 18 ? "Hallo" : "Guten Abend";
 
@@ -40,7 +52,7 @@ export function dashboardView(root) {
       <section class="kpis">
         <article class="kpi kpi--hero">
           <div class="kpi__head">${icon("trend")} Gewinn gesamt</div>
-          <div class="kpi__value ${total.profit < 0 ? "neg" : ""}">${money(total.profit)}</div>
+          <div class="kpi__value ${total.profit < 0 ? "neg" : ""}" data-countup="${total.profit}">${money(total.profit)}</div>
           <div class="kpi__foot">
             <span>pro Person <strong>${money(total.profitPerPerson)}</strong> · ${total.count} ${total.count === 1 ? "Verkauf" : "Verkäufe"}</span>
             <span class="muted">${monthLabel(month)}: ${money(thisMonth.profit)}</span>
@@ -49,14 +61,14 @@ export function dashboardView(root) {
 
         <article class="kpi">
           <div class="kpi__head">${icon("box")} Lagerwert</div>
-          <div class="kpi__value">${money(stock.value)}</div>
+          <div class="kpi__value" data-countup="${stock.value}">${money(stock.value)}</div>
           <div class="kpi__foot muted">${stock.count} ${stock.count === 1 ? "Artikel" : "Artikel"} noch nicht verkauft</div>
         </article>
 
         <a class="kpi kpi--link" href="#/balance">
           <div class="kpi__head">${icon("scale")} Offener Ausgleich</div>
           ${balance.debtor
-            ? html`<div class="kpi__value">${money(balance.amount)}</div>
+            ? html`<div class="kpi__value" data-countup="${balance.amount}">${money(balance.amount)}</div>
                 <div class="kpi__foot">
                   <span><strong>${store.partnerName(balance.debtor)}</strong> zahlt an <strong>${store.partnerName(balance.creditor)}</strong></span>
                 </div>`
@@ -73,14 +85,52 @@ export function dashboardView(root) {
           ["Verkauft", counts.sold, "#/sales"],
         ].map(
           ([label, n, href]) => html`<a class="stat" href="${href}">
-            <span class="stat__value">${n}</span>
+            <span class="stat__value" data-countup="${n}" data-format="int">${n}</span>
             <span class="stat__label">${label}</span>
           </a>`
         )}
         <div class="stat">
-          <span class="stat__value">${money(total.revenue)}</span>
+          <span class="stat__value" data-countup="${total.revenue}">${money(total.revenue)}</span>
           <span class="stat__label">Umsatz gesamt</span>
         </div>
+      </section>
+
+      <section class="fun-grid">
+        <a class="panel kpi--link goal-panel" href="#/settings" aria-label="Monatsziel – in den Einstellungen ändern">
+          <h2 class="panel__title">Monatsziel ${monthLabel(month)}</h2>
+          <div class="goal">
+            <svg class="goal__ring" width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="${goalPct} Prozent vom Monatsziel">
+              <defs>
+                <linearGradient id="goal-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#5b8dff" />
+                  <stop offset="1" stop-color="#b07dff" />
+                </linearGradient>
+              </defs>
+              <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="11" />
+              <circle cx="52" cy="52" r="40" fill="none" stroke="url(#goal-grad)" stroke-width="11" stroke-linecap="round" stroke-opacity="${goalPct ? 1 : 0}"
+                stroke-dasharray="0 ${ring}" data-ring="${(goalPct / 100) * ring} ${ring}" transform="rotate(-90 52 52)" />
+            </svg>
+            <div>
+              <div class="goal__pct">${goalPct} %</div>
+              <div class="muted small">${money(Math.max(0, thisMonth.profit))} von ${money(goal)} Gewinn</div>
+              <div class="small">${goalPct >= 100 ? "Ziel geschafft! 🎉" : `Noch ${money(goal - Math.max(0, thisMonth.profit))}`}</div>
+            </div>
+          </div>
+        </a>
+        <section class="panel">
+          <h2 class="panel__title">${store.partnerName("a")} vs. ${store.partnerName("b")}</h2>
+          <p class="muted small" style="margin:0 0 var(--s-3)">Verkäufe diesen Monat nach Vinted-Konto</p>
+          ${duel.map(
+            (x) => html`<div class="duel__row">
+              <strong>${store.partnerName(x.p)}</strong>
+              <div class="duel__track"><div class="duel__fill ${x.p === "b" ? "duel__fill--b" : ""}" style="width:${Math.round((x.n / duelMax) * 100)}%"></div></div>
+              <strong>${x.n}</strong>
+            </div>`
+          )}
+          <div class="duel__leader">${leader
+            ? html`👑 <strong>${store.partnerName(leader.p)}</strong> liegt vorne`
+            : soldThisMonth.length ? "Gleichstand – wer legt nach?" : "Noch kein Verkauf diesen Monat."}</div>
+        </section>
       </section>
 
       ${toShip.length || stale.length
@@ -152,6 +202,9 @@ export function dashboardView(root) {
       </div>`
   );
   hydratePhotos(root);
+  countUp(root);
+  const ringEl = root.querySelector("[data-ring]");
+  if (ringEl) requestAnimationFrame(() => requestAnimationFrame(() => ringEl.setAttribute("stroke-dasharray", ringEl.dataset.ring)));
 
   root.querySelectorAll("[data-ship]").forEach((b) =>
     b.addEventListener("click", async () => {
