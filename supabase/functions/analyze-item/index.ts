@@ -1,3 +1,6 @@
+// Typen für den Supabase-Editor (verhindert rote Markierungen bei "Deno")
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
 // Supabase Edge Function "analyze-item"
 //
 // Erkennt anhand von Fotos Produktart, Marke, Farbe und Größe eines
