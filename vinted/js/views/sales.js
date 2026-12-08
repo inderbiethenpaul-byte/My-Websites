@@ -3,6 +3,8 @@ import { html, mount, $ } from "../lib/html.js";
 import { money, date, monthKey, monthLabel, itemNumber } from "../lib/format.js";
 import { itemProfit, salesSummary } from "../lib/calc.js";
 import * as store from "../data/store.js";
+import { icon } from "../lib/icons.js";
+import { shareProfitXlsx, copyProfitTable } from "../lib/export.js";
 import { pageHeader, emptyState, photoImg, hydratePhotos } from "./components.js";
 
 export function salesView(root) {
@@ -14,7 +16,12 @@ export function salesView(root) {
 
   mount(
     root,
-    html`${pageHeader({ title: "Verkäufe", subtitle: "Was ihr verkauft habt – und was hängen geblieben ist." })}
+    html`${pageHeader({ title: "Verkäufe", subtitle: "Was ihr verkauft habt – und was hängen geblieben ist.",
+      actions: sold.length
+        ? html`<button class="btn btn--secondary btn--sm" data-export="copy">${icon("copy")} Kopieren</button>
+            <button class="btn btn--primary btn--sm" data-export="xlsx">${icon("file")} Excel</button>`
+        : "",
+    })}
       ${sold.length
         ? html`<div class="toolbar">
               <div class="chips">
@@ -94,4 +101,9 @@ export function salesView(root) {
     })
   );
   renderList();
+  root.querySelectorAll("[data-export]").forEach((b) =>
+    b.addEventListener("click", () =>
+      (b.dataset.export === "copy" ? copyProfitTable : shareProfitXlsx)(store.state, store.itemLabel)
+    )
+  );
 }
