@@ -4,7 +4,7 @@ import { icon } from "../lib/icons.js";
 import { parseAmount, amountInput } from "../lib/format.js";
 import { CONDITIONS } from "../lib/defaults.js";
 import { buildTitle, buildDescription, PLACEHOLDERS } from "../lib/template.js";
-import { exportItems, exportPurchases, exportSettlements } from "../lib/export.js";
+import { shareProfitXlsx, copyProfitTable } from "../lib/export.js";
 import * as store from "../data/store.js";
 import { render } from "../router.js";
 import { busy, errorToast, toast } from "../lib/ui.js";
@@ -153,13 +153,13 @@ export function settingsView(root) {
       </form>
 
       <section class="panel">
-        <h2 class="panel__title">Daten exportieren</h2>
-        <p class="muted small">Als Tabelle (CSV) – öffnet sich in Excel oder Numbers. Gut als Sicherung.</p>
+        <h2 class="panel__title">Gewinn-Tabelle für Excel</h2>
+        <p class="muted small">Alle verkauften Artikel mit Einkauf, Verkauf und Gewinn – ganz unten der Gesamtgewinn.</p>
         <div class="btn-row">
-          <button class="btn btn--secondary" data-export="items">${icon("file")} Artikel</button>
-          <button class="btn btn--secondary" data-export="purchases">${icon("file")} Einkäufe</button>
-          <button class="btn btn--secondary" data-export="settlements">${icon("file")} Ausgleiche</button>
+          <button class="btn btn--primary" data-export="xlsx">${icon("file")} Excel-Datei</button>
+          <button class="btn btn--secondary" data-export="copy">${icon("copy")} Kopieren</button>
         </div>
+        <p class="muted small">Auf dem iPhone: „Excel-Datei“ tippen und im Teilen-Menü <b>Excel</b> wählen. Oder „Kopieren“ und in Excel einfügen.</p>
       </section>
 
       <section class="panel">
@@ -311,8 +311,8 @@ export function settingsView(root) {
 
   root.querySelectorAll("[data-export]").forEach((b) =>
     b.addEventListener("click", () => {
-      const fn = { items: exportItems, purchases: exportPurchases, settlements: exportSettlements }[b.dataset.export];
-      fn(store.state, store.partnerName);
+      const fn = b.dataset.export === "copy" ? copyProfitTable : shareProfitXlsx;
+      fn(store.state, store.itemLabel);
     })
   );
 
