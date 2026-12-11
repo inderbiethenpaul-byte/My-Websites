@@ -93,6 +93,12 @@ export function createSupabaseBackend({ url, anonKey }) {
       };
     },
 
+    /** Nur die gemeinsamen Einstellungen (für Listing Studio). */
+    async loadSettings() {
+      const row = check(await client.from("settings").select("data").eq("id", 1).maybeSingle());
+      return (row && row.data) || {};
+    },
+
     async insert(table, row) {
       return check(await client.from(table).insert(row).select().single());
     },

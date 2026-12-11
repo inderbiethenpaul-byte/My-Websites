@@ -508,3 +508,10 @@ img[data-photo]:not([src]),
 [hidden] {
   display: none !important;
 }
+
+/* Aktiver Filter-Chip: im dunklen Design blau statt weiß (vorher weiße Schrift auf hellem Grund) */
+.chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
