@@ -120,9 +120,12 @@ export function typeOptions(selected) {
  * Foto-Auswahl für neue Fotos (noch nicht hochgeladen).
  * Bilder werden direkt beim Auswählen verkleinert.
  * Gibt { getBlobs(), clear() } zurück.
+ * initial: bereits vorhandene Fotos (Blobs). onUpdate: wird bei JEDER Änderung
+ * aufgerufen (auch Reihenfolge und Hintergrund), onChange nur bei Anzahl-Änderungen.
  */
-export function photoPicker(container, { onChange, compact = false } = {}) {
-  let entries = []; // { blob, url }
+export function photoPicker(container, { onChange, onUpdate, compact = false, initial = [] } = {}) {
+  let entries = initial.map((blob) => ({ blob, url: URL.createObjectURL(blob) })); // { blob, url }
+  const changed = () => onUpdate && onUpdate(entries.map((e) => e.blob));
 
   function render() {
     mount(
@@ -162,6 +165,7 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
         errorToast(err);
       }
       render();
+      changed();
       onChange && onChange(entries.length);
     });
     container.querySelectorAll("[data-remove]").forEach((b) =>
@@ -169,6 +173,7 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
         const [e] = entries.splice(Number(b.dataset.remove), 1);
         URL.revokeObjectURL(e.url);
         render();
+        changed();
         onChange && onChange(entries.length);
       })
     );
@@ -185,6 +190,7 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
           entries.splice(i + 1, 0, fresh);
         }
         render();
+        changed();
       })
     );
     const allBtn = container.querySelector("[data-bg-all]");
@@ -200,6 +206,7 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
           entries = [...entries, ...fresh];
         }
         render();
+        changed();
       });
     }
     container.querySelectorAll("[data-first]").forEach((b) =>
@@ -207,6 +214,7 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
         const [e] = entries.splice(Number(b.dataset.first), 1);
         entries.unshift(e);
         render();
+        changed();
       })
     );
   }
@@ -218,6 +226,10 @@ export function photoPicker(container, { onChange, compact = false } = {}) {
       entries.forEach((e) => URL.revokeObjectURL(e.url));
       entries = [];
       render();
+    },
+    /** Objekt-URLs freigeben, wenn die Ansicht verlassen wird. */
+    dispose() {
+      entries.forEach((e) => URL.revokeObjectURL(e.url));
     },
   };
 }

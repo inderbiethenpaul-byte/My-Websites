@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Listing Studio</title>
+    <meta name="description" content="Fotos rein, fertiges Vinted-Listing raus." />
+
+    <!-- Als App auf dem Homescreen -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#070b1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Listing Studio" />
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="img/icon-180.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" />
+    <!-- Gleiches Design wie Vinted Desk -->
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/layout.css" />
+    <link rel="stylesheet" href="../css/components.css" />
+    <link rel="stylesheet" href="../css/views.css" />
+    <link rel="stylesheet" href="../css/aurora.css" />
+    <link rel="stylesheet" href="css/studio.css" />
+
+    <!--
+      Die gemeinsamen Bausteine (Foto-Auswahl, KI, Hintergrund-Tool) laden
+      "../data/store.js". Hier wird das auf den Speicher von Listing Studio umgeleitet.
+    -->
+    <script type="importmap">
+      { "imports": { "../js/data/store.js": "./js/store.js" } }
+    </script>
+    <!-- Offizielle Supabase-Bibliothek (lokal gespeichert, MIT-Lizenz) -->
+    <script src="../vendor/supabase.js" defer></script>
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true">
+      <div class="splash__logo"><img src="img/icon.svg" alt="" width="96" height="96" /></div>
+      <div class="splash__name">Listing Studio</div>
+      <div class="splash__tag">Fotos rein · Listing raus</div>
+      <div class="splash__bar"><span></span></div>
+    </div>
+    <div id="app">
+      <noscript>Diese App benötigt JavaScript.</noscript>
+    </div>
+  </body>
+</html>

@@ -52,3 +52,16 @@ supabase/schema.sql         Tabellen, Zugriffsregeln (RLS), privater Foto-Speich
 ```
 
 Keine Build-Tools nötig: Die Dateien werden so ausgeliefert, wie sie sind.
+
+## Listing Studio (`studio/`)
+
+Schlanke zweite App nur fürs Erstellen von Listings: Fotos auswählen → KI erkennt
+Produktart, Marke, Farbe und Größe → Titel und Beschreibung aus der Vorlage →
+Angaben antippen zum Kopieren und selbst in Vinted einfügen. Kein Einkauf, kein Gewinn.
+
+- Adresse: `…/studio/` (eigenes Icon, eigener Eintrag auf dem Home-Bildschirm)
+- Gleicher Login, gleiche KI-Funktion und gleiche Einstellungen (Vorlage, Hashtags,
+  Produktarten, Preisliste, eigene Hintergründe) wie Vinted Desk.
+- Die Listings mit Fotos werden nur auf dem jeweiligen Gerät gespeichert (IndexedDB).
+- Nutzt die Bausteine aus `js/` und `css/` mit. Eine Import-Map in `studio/index.html`
+  leitet `js/data/store.js` auf `studio/js/store.js` um.
